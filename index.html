@@ -478,91 +478,131 @@
 
     </div>
 
-    <script>
-        let isEditMode = false;
+   <script>
+    let isEditMode = false;
 
-        function toggleEditMode() {
-            isEditMode = !isEditMode;
+    function toggleEditMode() {
+        isEditMode = !isEditMode;
+        
+        const banner = document.getElementById('editBanner');
+        const toggleBtn = document.getElementById('editToggleBtn');
+        const editControls = document.querySelectorAll('.edit-controls');
+
+        if (isEditMode) {
+            banner.classList.remove('hidden');
+            toggleBtn.classList.remove('bg-dark-700', 'border-dark-600', 'hover:bg-dark-600');
+            toggleBtn.classList.add('bg-primary-600', 'border-primary-500', 'hover:bg-primary-500', 'text-white');
+            toggleBtn.querySelector('.bg-green-500').classList.replace('bg-green-500', 'bg-white');
+            toggleBtn.querySelector('span').innerText = '編輯中 (退出)';
             
-            const banner = document.getElementById('editBanner');
-            const toggleBtn = document.getElementById('editToggleBtn');
-            const editControls = document.querySelectorAll('.edit-controls');
-            const editableAreas = document.querySelectorAll('.glass-panel, .hover\\:bg-dark-700'); // simplistic selection
+            editControls.forEach(el => {
+                el.classList.remove('hidden');
+                if(el.tagName === 'DIV' && el.classList.contains('glass-panel')) {
+                    el.classList.add('flex');
+                }
+            });
+        } else {
+            banner.classList.add('hidden');
+            toggleBtn.classList.add('bg-dark-700', 'border-dark-600', 'hover:bg-dark-600');
+            toggleBtn.classList.remove('bg-primary-600', 'border-primary-500', 'hover:bg-primary-500', 'text-white');
+            toggleBtn.querySelector('.bg-white')?.classList.replace('bg-white', 'bg-green-500');
+            toggleBtn.querySelector('span').innerText = '進入管理模式';
+            
+            editControls.forEach(el => {
+                if(el.tagName === 'DIV' && el.classList.contains('glass-panel')) {
+                    el.classList.add('hidden');
+                    el.classList.remove('flex');
+                } else {
+                    el.classList.add('hidden');
+                }
+            });
+        }
+    }
 
-            if (isEditMode) {
-                // Enter Edit Mode
-                banner.classList.remove('hidden');
-                
-                // Update Toggle Button
-                toggleBtn.classList.remove('bg-dark-700', 'border-dark-600', 'hover:bg-dark-600');
-                toggleBtn.classList.add('bg-primary-600', 'border-primary-500', 'hover:bg-primary-500', 'text-white');
-                toggleBtn.querySelector('.bg-green-500').classList.replace('bg-green-500', 'bg-white');
-                toggleBtn.querySelector('span').innerText = '編輯中 (退出)';
-                
-                // Show Edit Controls (Pens, Trash cans, Add blocks)
-                editControls.forEach(el => {
-                    el.classList.remove('hidden');
-                    if(el.tagName === 'DIV' && el.classList.contains('glass-panel')) {
-                        el.classList.add('flex'); // For the "Add New Project" block
-                    }
-                });
+    // 🆕 搜尋篩選功能
+    const searchInput = document.querySelector('input[placeholder="搜尋名稱、說明或關鍵字..."]');
+    const filterButtons = document.querySelectorAll('.px-4.py-1\\.5.text-gray-400');
+    const projectCards = document.querySelectorAll('.glass-panel:not(.edit-controls)');
 
-                // Add visual cue to editable areas (optional, makes it look more like an editor)
-                // editableAreas.forEach(el => el.classList.add('edit-mode-border'));
+    function filterProjects() {
+        const searchText = searchInput.value.toLowerCase();
+        const activeFilter = Array.from(filterButtons).find(btn => btn.classList.contains('bg-primary-600'));
+        const filterType = activeFilter ? activeFilter.textContent.trim() : '全部';
 
+        projectCards.forEach(card => {
+            const title = card.querySelector('h3')?.textContent.toLowerCase() || '';
+            const desc = card.querySelector('p')?.textContent.toLowerCase() || '';
+            const tags = card.querySelector('.flex.flex-wrap.gap-2')?.textContent.toLowerCase() || '';
+            const typeTag = card.querySelector('span.text-xs')?.textContent || '';
+
+            // 搜尋邏輯
+            const matchesSearch = title.includes(searchText) || desc.includes(searchText) || tags.includes(searchText);
+
+            // 篩選邏輯
+            let matchesFilter = true;
+            if (filterType === '靜態網頁') {
+                matchesFilter = typeTag.includes('靜態網頁');
+            } else if (filterType === 'AI / 外部傳送門') {
+                matchesFilter = typeTag.includes('外部傳送門');
+            }
+
+            // 顯示/隱藏卡片
+            if (matchesSearch && matchesFilter) {
+                card.style.display = 'flex';
             } else {
-                // Exit Edit Mode
-                banner.classList.add('hidden');
-                
-                // Revert Toggle Button
-                toggleBtn.classList.add('bg-dark-700', 'border-dark-600', 'hover:bg-dark-600');
-                toggleBtn.classList.remove('bg-primary-600', 'border-primary-500', 'hover:bg-primary-500', 'text-white');
-                toggleBtn.querySelector('.bg-white')?.classList.replace('bg-white', 'bg-green-500');
-                toggleBtn.querySelector('span').innerText = '進入管理模式';
-                
-                // Hide Edit Controls
-                editControls.forEach(el => {
-                    if(el.tagName === 'DIV' && el.classList.contains('glass-panel')) {
-                         el.classList.add('hidden');
-                         el.classList.remove('flex');
-                    } else {
-                        el.classList.add('hidden');
-                    }
-                });
-
-                // editableAreas.forEach(el => el.classList.remove('edit-mode-border'));
-            }
-        }
-
-        // Modal Logic
-        const modalBackdrop = document.getElementById('modalBackdrop');
-        const modals = {
-            guideModal: document.getElementById('guideModal'),
-            githubModal: document.getElementById('githubModal')
-        };
-
-        function openModal(modalId) {
-            // Hide all modals first
-            Object.values(modals).forEach(m => m.classList.add('hidden'));
-            
-            // Show backdrop and target modal
-            modalBackdrop.classList.remove('hidden');
-            if(modals[modalId]) {
-                modals[modalId].classList.remove('hidden');
-            }
-        }
-
-        function closeModal() {
-            modalBackdrop.classList.add('hidden');
-            Object.values(modals).forEach(m => m.classList.add('hidden'));
-        }
-
-        // Close modal when clicking on backdrop
-        modalBackdrop.addEventListener('click', function(e) {
-            if (e.target === this) {
-                closeModal();
+                card.style.display = 'none';
             }
         });
-    </script>
+
+        // 更新顯示數量
+        const visibleCount = Array.from(projectCards).filter(c => c.style.display !== 'none').length;
+        const totalCount = projectCards.length;
+        document.querySelector('.text-gray-500')?.textContent = `顯示 ${visibleCount} / ${totalCount} 個專案`;
+    }
+
+    // 搜尋框輸入事件
+    if (searchInput) {
+        searchInput.addEventListener('input', filterProjects);
+    }
+
+    // 篩選按鈕點擊事件
+    filterButtons.forEach(btn => {
+        btn.addEventListener('click', function() {
+            filterButtons.forEach(b => b.classList.remove('bg-primary-600', 'text-white'));
+            filterButtons.forEach(b => b.classList.add('text-gray-400', 'hover:text-white'));
+            
+            this.classList.remove('text-gray-400', 'hover:text-white');
+            this.classList.add('bg-primary-600', 'text-white');
+            
+            filterProjects();
+        });
+    });
+
+    // Modal Logic
+    const modalBackdrop = document.getElementById('modalBackdrop');
+    const modals = {
+        guideModal: document.getElementById('guideModal'),
+        githubModal: document.getElementById('githubModal')
+    };
+
+    function openModal(modalId) {
+        Object.values(modals).forEach(m => m.classList.add('hidden'));
+        modalBackdrop.classList.remove('hidden');
+        if(modals[modalId]) {
+            modals[modalId].classList.remove('hidden');
+        }
+    }
+
+    function closeModal() {
+        modalBackdrop.classList.add('hidden');
+        Object.values(modals).forEach(m => m.classList.add('hidden'));
+    }
+
+    modalBackdrop.addEventListener('click', function(e) {
+        if (e.target === this) {
+            closeModal();
+        }
+    });
+</script>
 </body>
 </html>
